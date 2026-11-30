@@ -36,7 +36,9 @@
  *                               or work models. Omitted when empty.
  * @property {string} [country]  The source's country code when it exposes a
  *                               dedicated field (Lever's `country`), trimmed but
- *                               otherwise as given. Omitted when absent or null.
+ *                               otherwise as given. We Work Remotely gives the
+ *                               flag in `<country>`, read as its ISO code.
+ *                               Omitted when absent or null.
  * @property {string} [description] Job description text, populated ONLY when the
  *                               provider's list payload carries it for free (no
  *                               extra per-job request — the scanner is zero-token),
@@ -110,6 +112,12 @@
  *                               usable date. scan.mjs ignores it; consumers
  *                               like scan-ats-full.mjs use it for recency
  *                               filtering.
+ * @property {number} [minAgeDays] A lower bound on the posting's age in days,
+ *                               set only when postedAt is absent but the
+ *                               source states one (Workday "Posted 30+ Days
+ *                               Ago" → 30). scan.mjs's age and posted-date
+ *                               filters drop the posting when the bound puts
+ *                               it outside their window (#7514).
  * @property {{min?: number, max?: number, currency?: string, period?: string, posted?: {min?: number, max?: number}}} [salary]
  *                               Annualized compensation, attached ONLY when the
  *                               source exposes real figures — never inferred

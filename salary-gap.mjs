@@ -122,8 +122,6 @@ const compareIds = (a, b) => {
 const args = process.argv.slice(2);
 const summaryMode = args.includes('--summary');
 const selfTestMode = args.includes('--self-test');
-const statedForFlagIdx = args.indexOf('--stated-for');
-const statedForNum = statedForFlagIdx !== -1 ? args[statedForFlagIdx + 1] : null;
 // Relocation purchasing-power (#4694) — ad hoc mode: compute a comparison
 // directly from CLI inputs, without needing a tracker row or a saved report.
 // This is what modes/oferta.md Signal 17 calls during a FRESH evaluation,
@@ -547,7 +545,11 @@ export function computeRelocationAdjustment({ grossAnnual, homeCode, destCode, j
 export function relocationForApplication(a, { jurisdictions, homeLocation }) {
   const postingLocation = a?.advertised?.postingLocation;
   if (!jurisdictions || !homeLocation || !postingLocation || !a?.advertised) return null;
-  if (a.advertised.period !== 'annual') return null;
+  // parseAmount() already refuses every explicitly non-annual period. A
+  // periodless figure is annual only at annual-scale magnitude, so an
+  // unlabelled hourly rate cannot silently become a gross salary.
+  if (a.advertised.period && a.advertised.period !== 'annual') return null;
+  if (a.advertised.period === null && !(a.advertised.value >= 10000)) return null;
   const homeCode = matchJurisdiction(homeLocation, jurisdictions);
   const destCode = matchJurisdiction(postingLocation, jurisdictions);
   return computeRelocationAdjustment({
@@ -1709,8 +1711,9 @@ function printSummary(result) {
 function main() {
   if (selfTestMode) { selfTest(); return; }
 
-  if (statedForFlagIdx !== -1) {
-    if (!statedForNum) {
+  if (hasFlag(args, '--stated-for')) {
+    const statedForNum = flagValue(args, '--stated-for');
+    if (!statedForNum || !/^\d+$/.test(statedForNum)) {
       console.error('Usage: node salary-gap.mjs --stated-for <tracker#>');
       process.exit(1);
     }
